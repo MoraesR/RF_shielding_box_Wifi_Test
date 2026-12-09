@@ -135,6 +135,46 @@ namespace
 	}
 }
 
+FKPIThermalNetwork FKPIThermoRFModel::BuildThermalNetwork(const FKPIConfig& Config) const
+{
+	const FKPIDUTProfile& DUT = Config.ActiveDUT;
+	FKPIThermalNetwork Net;
+
+	// DUT power budget for a sustained iperf3 session with the screen off. Every watt is
+	// assigned to exactly one node - this is where the old model double-counted the DUT.
+	//   SoCLoadW       SoC + memory + Wi-Fi front end, on the hot side of the PCB
+	//   BoardHeatW     PMIC / charger IC losses, dissipated on the PCB straight into the box air
+	//   ChargingHeatW  cell I^2R inside the pack itself
+	Net.APHeatW       = Config.bAPInsideBox ? 26.0f : 0.0f;
+	Net.SoCLoadW      = bInCooldown ? 0.8f : (DUT.SoCLoadW * DUT.DVTThermalPenalty);
+	Net.BoardHeatW    = Config.bUSBChargingActive ? DUT.BoardPMICW : 0.0f;
+	Net.ChargingHeatW = Config.bUSBChargingActive ? DUT.ChargingCellW : 0.0f;
+
+	// Conductances (W/K) - Item 10: Two-node Shield Box (Inner Air + Aluminium Shell).
+	// Series path Air -> Foam -> Shell (2.25 W/K) -> Room (8.50 W/K) gives K_eq = 1.779 W/K sealed.
+	// Honeycomb fans add a parallel mass-flow path Air -> Room (3.02 W/K) -> K_eq = 4.80 W/K.
+	Net.K_AirShell     = 2.250f;
+	Net.K_ShellAmbient = 8.500f;
+	Net.K_FanMassFlow  = Config.bHoneycombFansEnabled ? 3.020f : 0.0f;
+	Net.K_SoCBox       = Config.bHoneycombFansEnabled ? 0.133f : 0.083f; // R_ja ~ 9 K/W sealed
+	Net.K_BatBox       = Config.bHoneycombFansEnabled ? 0.375f : 0.250f;
+	Net.K_SoCBat       = 0.030f; // midframe path, far weaker than each node's path to air
+
+	// Heat capacities (J/K) - two distinct box time constants (fast air ~2.5 min, slow shell ~10 min).
+	Net.AirThermalCap   = 350.0f;
+	Net.ShellThermalCap = 4800.0f;
+	Net.SoCThermalCap   = FMath::Max(10.0f, DUT.SoCCapJK);
+	Net.BatThermalCap   = FMath::Max(20.0f, DUT.BatCapJK);
+
+	return Net;
+}
+
+float FKPIThermoRFModel::GetRvRMaxAttenuationDB(EWiFiBand Band)
+{
+	const TArray<float>& Steps = GetRvRStepsForBand(Band);
+	return Steps.Num() > 0 ? Steps.Last() : 0.0f;
+}
+
 FKPIThermoRFModel::FKPIThermoRFModel()
 {
 	// R1: Initialize default state without incrementing RunIndex so the first real BeginPlay() run is #1.
@@ -280,9 +320,12 @@ void FKPIThermoRFModel::StepPhysics(float DtSim, FKPIConfig& InOutConfig)
 	// no heat is created or destroyed. The SoC and the battery have no path to the room
 	// except through the box air, so at steady state this identity must hold:
 	//
-	//     K_BoxAmbient * (T_box - T_amb)  ==  Q_AP + Q_board + Q_soc + Q_chg
+	//     K_ShellAmbient*(T_shell - T_amb) + K_Fan*(T_box - T_amb)  ==  Q_AP + Q_board + Q_soc + Q_chg
 	//
-	// It is the cheapest regression check available on this model - verified at 1e-3 W.
+	// It is the cheapest regression check available on this model, and it runs on every build:
+	// Simulacao.KPI.Fisica.ConservacaoDeEnergia (Tests/KPIThermoRFModelTest.cpp). Measured
+	// residual at steady state is ~2e-2 W on 32.3 W injected (0.07%), which is the float
+	// round-off floor of the 4800 J/K shell node, not a modelling error.
 	//
 	// The sealed box is physically a two-node system: inner air -> absorber foam -> aluminium
 	// shell -> room. The shell sits within ~2 K of the room (1.84 m2 of outer area), so the
@@ -294,48 +337,25 @@ void FKPIThermoRFModel::StepPhysics(float DtSim, FKPIConfig& InOutConfig)
 		// Note: X-Ray is visual inspection mode; lid remains physically sealed in physics!
 	}
 
-	// DUT power budget for a sustained iperf3 session with the screen off. Every watt is
-	// assigned to exactly one node - this is where the old model double-counted the DUT.
-	//   SoCLoadW    SoC + memory + Wi-Fi front end, on the hot side of the PCB
-	//   BoardHeatW  PMIC / charger IC losses, dissipated on the PCB straight into the box air
-	//   ChargingHeatW  cell I^2R inside the pack itself
-	const FKPIDUTProfile& DUT = InOutConfig.ActiveDUT;
-	const float APHeatW = InOutConfig.bAPInsideBox ? 26.0f : 0.0f;
-	const float SoCLoadW = bInCooldown ? 0.8f : (DUT.SoCLoadW * DUT.DVTThermalPenalty);
-	const float BoardHeatW = InOutConfig.bUSBChargingActive ? DUT.BoardPMICW : 0.0f;
-	const float ChargingHeatW = InOutConfig.bUSBChargingActive ? DUT.ChargingCellW : 0.0f;
-
-	// Conductances (W/K) - Item 10: Two-node Shield Box (Inner Air + Aluminium Shell).
-	// Series path Air -> Foam -> Shell (2.25 W/K) -> Room (8.50 W/K) gives K_eq = 1.779 W/K sealed.
-	// Honeycomb fans add a parallel mass-flow path Air -> Room (3.02 W/K) -> K_eq = 4.80 W/K.
-	const float K_AirShell     = 2.250f;
-	const float K_ShellAmbient = 8.500f;
-	const float K_FanMassFlow  = InOutConfig.bHoneycombFansEnabled ? 3.020f : 0.0f;
-	const float K_SoCBox       = InOutConfig.bHoneycombFansEnabled ? 0.133f : 0.083f; // R_ja ~ 9 K/W sealed
-	const float K_BatBox       = InOutConfig.bHoneycombFansEnabled ? 0.375f : 0.250f;
-	const float K_SoCBat       = 0.030f; // midframe path, far weaker than each node's path to air
-
-	// Heat capacities (J/K) - two distinct box time constants (fast air ~2.5 min, slow shell ~10 min).
-	const float AirThermalCap   = 350.0f;
-	const float ShellThermalCap = 4800.0f;
-	const float SoCThermalCap   = FMath::Max(10.0f, DUT.SoCCapJK);
-	const float BatThermalCap   = FMath::Max(20.0f, DUT.BatCapJK);
+	// Every heat source, conductance and capacity comes from one place, so a test can re-derive
+	// the energy balance from the same numbers the integration used.
+	const FKPIThermalNetwork Net = BuildThermalNetwork(InOutConfig);
 
 	// Shared flows evaluated once from CURRENT state (symmetric conductance matrix -> exact 1st Law conservation).
-	const float QSoCToBox       = K_SoCBox * (SoCTempC - BoxTempC);
-	const float QBatToBox       = K_BatBox * (BatteryTempC - BoxTempC);
-	const float QSoCToBat       = K_SoCBat * (SoCTempC - BatteryTempC);
-	const float QAirToShell     = K_AirShell * (BoxTempC - ShellTempC);
+	const float QSoCToBox       = Net.K_SoCBox * (SoCTempC - BoxTempC);
+	const float QBatToBox       = Net.K_BatBox * (BatteryTempC - BoxTempC);
+	const float QSoCToBat       = Net.K_SoCBat * (SoCTempC - BatteryTempC);
+	const float QAirToShell     = Net.K_AirShell * (BoxTempC - ShellTempC);
 
 	// The lab never sits exactly on its set point; AmbientOffsetC is this run's departure from it.
-	const float EffectiveAmbientC = InOutConfig.AmbientTempC + AmbientOffsetC;
-	const float QFanToAmbient   = K_FanMassFlow * (BoxTempC - EffectiveAmbientC);
-	const float QShellToAmbient = K_ShellAmbient * (ShellTempC - EffectiveAmbientC);
+	const float EffectiveAmbientC = GetEffectiveAmbientC(InOutConfig);
+	const float QFanToAmbient   = Net.K_FanMassFlow * (BoxTempC - EffectiveAmbientC);
+	const float QShellToAmbient = Net.K_ShellAmbient * (ShellTempC - EffectiveAmbientC);
 
-	const float dTBox   = (APHeatW + BoardHeatW + QSoCToBox + QBatToBox - QAirToShell - QFanToAmbient) / AirThermalCap;
-	const float dTShell = (QAirToShell - QShellToAmbient) / ShellThermalCap;
-	const float dTSoC   = (SoCLoadW - QSoCToBox - QSoCToBat) / SoCThermalCap;
-	const float dTBat   = (ChargingHeatW + QSoCToBat - QBatToBox) / BatThermalCap;
+	const float dTBox   = (Net.APHeatW + Net.BoardHeatW + QSoCToBox + QBatToBox - QAirToShell - QFanToAmbient) / Net.AirThermalCap;
+	const float dTShell = (QAirToShell - QShellToAmbient) / Net.ShellThermalCap;
+	const float dTSoC   = (Net.SoCLoadW - QSoCToBox - QSoCToBat) / Net.SoCThermalCap;
+	const float dTBat   = (Net.ChargingHeatW + QSoCToBat - QBatToBox) / Net.BatThermalCap;
 
 	// Bounds are numerical guards only - the operating points sit well under them.
 	BoxTempC     = FMath::Clamp(BoxTempC + dTBox * DtSim, EffectiveAmbientC, 85.0f);

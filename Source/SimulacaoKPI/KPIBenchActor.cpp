@@ -616,7 +616,11 @@ void AKPIBenchActor::ToggleThermalGate()
 {
 	Config.bThermalGateEnabled = !Config.bThermalGateEnabled;
 	Config.ActivePreset = EKPIPreset::Custom;
-	ShowToast(Config.bThermalGateEnabled ? TEXT("Gate Termico Automatico (Cooldown <= 33 C) ATIVO") : TEXT("Gate Termico DESATIVADO"));
+	// Hysteresis has two branches: it pauses on EITHER T_bat >= 41 C or T_soc >= 72 C, and only
+	// resumes when BOTH are back under 33 C / 50 C. On the HIGH_* profiles the SoC branch trips first.
+	ShowToast(Config.bThermalGateEnabled
+		? TEXT("Gate Termico ATIVO (pausa em Tbat>=41 C ou Tsoc>=72 C; retoma em <=33 C e <=50 C)")
+		: TEXT("Gate Termico DESATIVADO"));
 }
 
 void AKPIBenchActor::CycleWiFiBand()
@@ -680,9 +684,13 @@ void AKPIBenchActor::ToggleAutoRvRSweep()
 		}
 		Atten->bAutoRvRSweep = !Atten->bAutoRvRSweep;
 		RebuildConfigFromModules();
+		// The sweep grid is band-adaptive (section M3): 0->60 dB at 40 MHz, 0->50 dB at 160 MHz.
+		// Read the ceiling from the model so this text cannot drift away from the real schedule.
 		ShowToast(Atten->bAutoRvRSweep
-			? TEXT("Varredura RvR Automatica INICIADA (0 -> 70 dB)")
-			: TEXT("Varredura RvR Automatica PAUSADA"));
+			? FString::Printf(TEXT("Varredura RvR Automatica INICIADA (0 -> %.0f dB em %s)"),
+				FKPIThermoRFModel::GetRvRMaxAttenuationDB(Config.Band),
+				*KPIHelpers::BandToString(Config.Band))
+			: FString(TEXT("Varredura RvR Automatica PAUSADA")));
 	}
 }
 

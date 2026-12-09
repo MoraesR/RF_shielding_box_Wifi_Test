@@ -5,6 +5,42 @@
 #include "KPISimTypes.h"
 
 /**
+ * The thermal network StepPhysics() assembles for one configuration: every heat source (W),
+ * every conductance (W/K) and every heat capacity (J/K), in one place.
+ *
+ * StepPhysics() builds the four ODEs from this struct and from nothing else, which is what
+ * lets an automation test re-derive the steady-state energy balance from exactly the numbers
+ * the simulation used. Duplicating the constants in the test instead would only prove that
+ * two copies of a literal agree; reading them from here actually checks the ODE assembly
+ * (signs, pairing and the symmetry of the conductance matrix).
+ */
+struct FKPIThermalNetwork
+{
+	// Heat sources (W). Each watt belongs to exactly one node.
+	float APHeatW = 0.0f;       // AP dissipation, into the box air
+	float BoardHeatW = 0.0f;    // PMIC / charger IC losses, into the box air
+	float SoCLoadW = 0.0f;      // SoC + memory + Wi-Fi front end, into the SoC node
+	float ChargingHeatW = 0.0f; // cell I^2R, into the battery node
+
+	// Conductances (W/K). Each appears with opposite signs in the two nodes it joins.
+	float K_AirShell = 0.0f;
+	float K_ShellAmbient = 0.0f;
+	float K_FanMassFlow = 0.0f; // parallel air->room path, zero when the fans are off
+	float K_SoCBox = 0.0f;
+	float K_BatBox = 0.0f;
+	float K_SoCBat = 0.0f;
+
+	// Heat capacities (J/K).
+	float AirThermalCap = 0.0f;
+	float ShellThermalCap = 0.0f;
+	float SoCThermalCap = 0.0f;
+	float BatThermalCap = 0.0f;
+
+	/** Total power injected into the system by all four sources (W). */
+	float TotalHeatInputW() const { return APHeatW + BoardHeatW + SoCLoadW + ChargingHeatW; }
+};
+
+/**
  * Coupled Thermo-RF Physics & Android ThermalHAL Simulation Engine.
  * Models shield box greenhouse effect, USB PMIC charging heat, RF honeycomb ventilation,
  * near-field LNA saturation, USB 3.0 2.4 GHz EMI, programmable RvR attenuation,
@@ -16,6 +52,19 @@ public:
 	FKPIThermoRFModel();
 
 	void Reset(const FKPIConfig& Config, bool bIncrementRun = true);
+
+	/**
+	 * Highest attenuation the automated RvR sweep reaches on this band (dB).
+	 * The schedule is band-adaptive (section M3), so any UI text that announces the sweep range
+	 * must read it from here instead of hardcoding a number that silently goes stale.
+	 */
+	static float GetRvRMaxAttenuationDB(EWiFiBand Band);
+
+	/** The heat sources, conductances and capacities StepPhysics() is currently integrating. */
+	FKPIThermalNetwork BuildThermalNetwork(const FKPIConfig& Config) const;
+
+	/** Nominal room temperature plus this run's departure from it (K). The ODEs sink into this, not AmbientTempC. */
+	float GetEffectiveAmbientC(const FKPIConfig& Config) const { return Config.AmbientTempC + AmbientOffsetC; }
 
 	/**
 	 * Advances simulation by DeltaRealSec * Config.TimeScale.
