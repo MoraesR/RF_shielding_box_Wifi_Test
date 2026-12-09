@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "source": "SAM_catalogo_samples_NDA_SAFE",
+  "note": "6 perfis anonimizados (2 Basicos, 2 Medios, 2 High) extraidos de catalogo_samples.db sem Serial, IMEI, Code, Projeto ou MAC.",
+  "profiles": [
+    {
+      "profile_id": "BASIC_01_MTK_DVT2",
+      "tier": "Basico",
+      "sam_sample_id": 481,
+      "soc_family": "MediaTek MT6835",
+      "ram_gb": 4,
+      "storage_gb": 128,
+      "android_version": "17",
+      "hw_phase": "DVT2",
+      "build_mode": "userdebug_non_secure",
+      "root_available": true,
+      "vbus_control": "sysfs_or_uhubctl",
+      "bat_cycles": 9,
+      "wifi_profile": {
+        "standard": "Wi-Fi 5 / 6 Entry (80 MHz)",
+        "supports_6ghz": false,
+        "max_bw_mhz": 80,
+        "max_nss": 1,
+        "max_goodput_5ghz_mbps": 430.0
+      },
+      "thermal_profile": {
+        "soc_load_w": 2.6,
+        "charging_cell_w": 0.25,
+        "board_pmic_w": 1.8,
+        "soc_cap_jk": 19.0,
+        "bat_cap_jk": 43.0,
+        "dvt_thermal_penalty": 1.06
+      }
+    },
+    {
+      "profile_id": "BASIC_02_QTI_DVT1",
+      "tier": "Basico",
+      "sam_sample_id": 693,
+      "soc_family": "Qualcomm SM6435",
+      "ram_gb": 4,
+      "storage_gb": 128,
+      "android_version": "16",
+      "hw_phase": "DVT1",
+      "build_mode": "userdebug_non_secure",
+      "root_available": true,
+      "vbus_control": "sysfs_or_uhubctl",
+      "bat_cycles": 1,
+      "wifi_profile": {
+        "standard": "Wi-Fi 6 Entry (80 MHz)",
+        "supports_6ghz": false,
+        "max_bw_mhz": 80,
+        "max_nss": 2,
+        "max_goodput_5ghz_mbps": 820.0
+      },
+      "thermal_profile": {
+        "soc_load_w": 3.0,
+        "charging_cell_w": 0.28,
+        "board_pmic_w": 2.0,
+        "soc_cap_jk": 20.0,
+        "bat_cap_jk": 44.0,
+        "dvt_thermal_penalty": 1.10
+      }
+    },
+    {
+      "profile_id": "MID_01_MTK_PVT1",
+      "tier": "Medio",
+      "sam_sample_id": 840,
+      "soc_family": "MediaTek MT6878",
+      "ram_gb": 8,
+      "storage_gb": 256,
+      "android_version": "16",
+      "hw_phase": "PVT1",
+      "build_mode": "userdebug_non_secure",
+      "root_available": true,
+      "vbus_control": "sysfs_or_uhubctl",
+      "bat_cycles": 11,
+      "wifi_profile": {
+        "standard": "Wi-Fi 6 / 6E (160 MHz)",
+        "supports_6ghz": true,
+        "max_bw_mhz": 160,
+        "max_nss": 2,
+        "max_goodput_5ghz_mbps": 1520.0
+      },
+      "thermal_profile": {
+        "soc_load_w": 3.6,
+        "charging_cell_w": 0.30,
+        "board_pmic_w": 2.2,
+        "soc_cap_jk": 22.0,
+        "bat_cap_jk": 45.0,
+        "dvt_thermal_penalty": 1.00
+      }
+    },
+    {
+      "profile_id": "MID_02_QTI_PVT1",
+      "tier": "Medio",
+      "sam_sample_id": 27,
+      "soc_family": "Qualcomm SM7635",
+      "ram_gb": 12,
+      "storage_gb": 256,
+      "android_version": "17",
+      "hw_phase": "PVT1",
+      "build_mode": "userdebug_non_secure",
+      "root_available": true,
+      "vbus_control": "sysfs_or_uhubctl",
+      "bat_cycles": 10,
+      "wifi_profile": {
+        "standard": "Wi-Fi 6E (160 MHz)",
+        "supports_6ghz": true,
+        "max_bw_mhz": 160,
+        "max_nss": 2,
+        "max_goodput_5ghz_mbps": 1680.0
+      },
+      "thermal_profile": {
+        "soc_load_w": 3.8,
+        "charging_cell_w": 0.30,
+        "board_pmic_w": 2.2,
+        "soc_cap_jk": 22.0,
+        "bat_cap_jk": 45.0,
+        "dvt_thermal_penalty": 1.00
+      }
+    },
+    {
+      "profile_id": "HIGH_01_QTI_PVT1_DEV",
+      "tier": "High",
+      "sam_sample_id": 778,
+      "soc_family": "Qualcomm SM8750",
+      "ram_gb": 16,
+      "storage_gb": 512,
+      "android_version": "15",
+      "hw_phase": "PVT1",
+      "build_mode": "userdebug_non_secure",
+      "root_available": true,
+      "vbus_control": "sysfs_or_uhubctl",
+      "bat_cycles": 60,
+      "wifi_profile": {
+        "standard": "Wi-Fi 7 (160/320 MHz)",
+        "supports_6ghz": true,
+        "max_bw_mhz": 160,
+        "max_nss": 2,
+        "max_goodput_5ghz_mbps": 1850.0,
+        "max_goodput_6ghz_mbps": 2300.0
+      },
+      "thermal_profile": {
+        "soc_load_w": 4.9,
+        "charging_cell_w": 0.42,
+        "board_pmic_w": 2.6,
+        "soc_cap_jk": 24.0,
+        "bat_cap_jk": 47.0,
+        "dvt_thermal_penalty": 1.00
+      }
+    },
+    {
+      "profile_id": "HIGH_02_QTI_PVT_SECURE",
+      "tier": "High",
+      "sam_sample_id": 1123,
+      "soc_family": "Qualcomm SM8975",
+      "ram_gb": 12,
+      "storage_gb": 512,
+      "android_version": "17",
+      "hw_phase": "PVT",
+      "build_mode": "user_secure",
+      "root_available": false,
+      "vbus_control": "uhubctl_only",
+      "bat_cycles": 1,
+      "wifi_profile": {
+        "standard": "Wi-Fi 7 Flagship (160/320 MHz)",
+        "supports_6ghz": true,
+        "max_bw_mhz": 160,
+        "max_nss": 2,
+        "max_goodput_5ghz_mbps": 1920.0,
+        "max_goodput_6ghz_mbps": 2350.0
+      },
+      "thermal_profile": {
+        "soc_load_w": 5.2,
+        "charging_cell_w": 0.35,
+        "board_pmic_w": 2.7,
+        "soc_cap_jk": 24.0,
+        "bat_cap_jk": 48.0,
+        "dvt_thermal_penalty": 1.00
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.5",
+	"Category": "Simulation",
+	"Description": "Gemeo Digital Termo-RF da Bancada KPI Wi-Fi (Android DUT + Shield Box + WINTER)",
+	"Modules": [
+		{
+			"Name": "SimulacaoKPI",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"AdditionalDependencies": [
+				"Engine"
+			]
+		}
+	]
+}

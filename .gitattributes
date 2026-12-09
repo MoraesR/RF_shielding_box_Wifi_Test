@@ -1,0 +1,19 @@
+# Normaliza finais de linha nos fontes, preserva binarios da Unreal/Blender intactos.
+* text=auto
+
+*.cpp  text
+*.h    text
+*.cs   text
+*.ini  text
+*.json text
+*.py   text
+*.md   text
+
+# Binarios (nunca normalizar, nunca tentar diff textual)
+*.uasset binary
+*.umap   binary
+*.fbx    binary
+*.blend  binary
+*.png    binary
+*.pdb    binary
+*.dll    binary
