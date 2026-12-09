@@ -9,6 +9,39 @@
 
 ---
 
+## ✅ Status das correções (aplicadas em 2026-12-09)
+
+Todos os itens de `A` e `B` foram aplicados, **exceto** `B4` e `B5`, que dependem de rodar a simulação e gerar dados (viraram `E4.12` e `E4.14` no backlog).
+
+| Item | O que foi feito |
+| :--- | :--- |
+| `A1` | `04 §2.1` reescrito: 4 nós, tabelas de fontes/condutâncias/capacidades com os valores reais, e ponteiro para o teste de conservação. |
+| `A2` | `05 §5` passou a mostrar o schema real do `DUT_Profiles_6Tiers.json` + tabela de como cada campo entra na física. |
+| `A3` | Toast agora lê `FKPIThermoRFModel::GetRvRMaxAttenuationDB()`; README corrigido. Não pode mais divergir da grade. |
+| `A4` | "30 colunas" uniformizado em `06` e `07`; as menções históricas em `01 (E4.6/E4.7)` ficaram como registro. |
+| `A5` | Piso de ruído por banda documentado em `04 §2.3`, **incluindo** a dependência de `DUT.MaxBandwidthMHz` (nova nota em `07 §4.2`). |
+| `A6` | Novo `04 §2.4` com os dois ramos do gate; `01 (E2.2)` e `07 §3.2` atualizados; toast do `[G]` corrigido. |
+| `A7` | `README.md` reescrito: 15 FBX, 6 luzes, `KPISetupModule` e HUD AR na arquitetura, teclas `I`/`H`/`[`/`]`/`O`/`M`, nota do TimeScale inicial. |
+| `A8` | `05_Projetos_Dev` → `05_Code` em `01`, `02` e `04`. |
+| `A9` | Link do Backlog na nota de portfólio apontava para o **WiFiLens**; corrigido e adicionados os links para `06` e `07`. |
+| `A10` | `02 §2` agora distingue os $-22\text{ dBm}$ do modelo da regra de bolso de $-20\text{ dBm}$ da bancada. |
+| `A11` | Resolvido **medindo**: o resíduo real é $\approx 2\times10^{-2}\text{ W}$. Corrigido no código, em `06` e em `07 §4.1`. |
+| `A12` | `01 (E4.5)` → 15 FBX; `updated:` de todas as notas; `05` passou a `status: integrado`; mermaid de `04` com todas as teclas. |
+| `B1` | `git init` + `.gitattributes`. Dois commits: o estado anterior e esta rodada de correções. |
+| `B2` | `catalogo_samples.db` movido para `D:\05_Code\_NDA_SAM\`, fora da árvore do projeto. Registrado em `R4` e no `README`. |
+| `B3` | 3 testes `Simulacao.KPI`, todos passando. `StepPhysics()` refatorado sobre `FKPIThermalNetwork` para que o teste leia os mesmos números da simulação. |
+| `B6` | Fallback de 6 GHz (`5 GHz × 1,25`) documentado em `05 §5` com aviso de que é estimativa, não medição. |
+| `B7` | Linha de comando do `KPIGenerateMapCommandlet` no `README`, e a dos testes em `04 §4`. |
+| `B4` | ⏳ **Pendente** → `E4.12`: versionar CSV de referência + script do `%GRR`. |
+| `B5` | ⏳ **Pendente** → `E4.14`: `Saved/WINTER_Telemetry/` ainda vazio. |
+
+### Dois achados que só apareceram ao escrever os testes
+
+1. **Com o gate armado, `THERMAL_CONFOUNDED` nunca acontece.** Os limiares do gate ($41{,}0$ / $72{,}0$) ficam logo **abaixo** dos do `MODERATE` ($41{,}5$ / $73{,}0$), então a bancada pausa antes de o Android reportar o estado. Medido em 3600 s de Baseline: **3097 `GATED` / 0 `CONFOUNDED`** com o gate armado, contra **3065 `CONFOUNDED` / 0 `GATED`** com ele desligado. Não é bug — é exatamente a troca que o experimento A/B (`E2.4`) existe para quantificar —, mas não estava documentado em lugar nenhum e muda como o dataset do WINTER deve ser montado.
+2. **Com o AP dentro da caixa, o gate não volta a liberar o tráfego.** A retomada exige $T_{\text{bat}} \le 33^\circ\text{C}$, mas o ar da caixa estabiliza em $\approx 43^\circ\text{C}$ — a bateria não tem como descer abaixo disso. Fisicamente coerente, e é o argumento mais forte de que a Baseline é irrecuperável sem tirar o AP; na prática, porém, apertar `[G]` no preset `1` congela a rodada. Virou `E4.13` para decisão.
+
+---
+
 ## Veredito em uma linha
 
 O código está em bom estado e **à frente** da documentação. Os problemas não são de qualidade técnica — são de **sincronização**: o `README.md` e a seção `§2` do documento `04` ainda descrevem a versão v1 do simulador (3 nós térmicos, 7,8 W no SoC, 4,8 W na bateria), que o próprio `REVISAO_FISICA_MATEMATICA.md` já registra na coluna "Antes". Fora isso, há dois riscos estruturais reais: **o projeto não está sob controle de versão** e **há uma cópia do banco NDA do SAM dentro da pasta do projeto**.
